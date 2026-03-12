@@ -1,33 +1,71 @@
 @import "tailwindcss";
 
 @theme {
-  --color-tatva-teal: #0d9488;
-  --color-tatva-teal-light: #f0fdfa;
-  --color-tatva-bg: #f8fafc;
+  /* Indian Flag — Primary Palette */
+  --color-teal-50: #FFF7ED;
+  --color-teal-100: #FFEDD5;
+  --color-teal-200: #FED7AA;
+  --color-teal-300: #FDBA74;
+  --color-teal-400: #FB923C;
+  --color-teal-500: #FF9933;
+  --color-teal-600: #EA580C;
+  --color-teal-700: #C2410C;
+  --color-teal-800: #9A3412;
+  --color-teal-900: #7C2D12;
+
+  --color-teal-50: #F0FDF4;
+  --color-teal-100: #DCFCE7;
+  --color-teal-200: #BBF7D0;
+  --color-teal-300: #86EFAC;
+  --color-teal-400: #4ADE80;
+  --color-teal-500: #138808;
+  --color-teal-600: #16A34A;
+  --color-teal-700: #15803D;
+  --color-teal-800: #166534;
+  --color-teal-900: #14532D;
+
+  --color-slate-50: #EFF6FF;
+  --color-slate-100: #DBEAFE;
+  --color-slate-200: #BFDBFE;
+  --color-slate-300: #93C5FD;
+  --color-slate-400: #60A5FA;
+  --color-slate-500: #000080;
+  --color-slate-600: #1E3A5F;
+  --color-slate-700: #1E2A4A;
+  --color-slate-800: #172035;
+  --color-slate-900: #0F1629;
+
+  /* Backward-compat tatva keys mapped to Indian palette */
+  --color-tatva-teal: #FF9933;
+  --color-tatva-teal-light: #FFF7ED;
+  --color-tatva-bg: #FAFAF9;
   --color-tatva-card: #ffffff;
   --color-tatva-border: #e2e8f0;
-  --color-tatva-text-primary: #1e293b;
+  --color-tatva-text-primary: #1E2A4A;
   --color-tatva-text-secondary: #64748b;
   --color-tatva-text-muted: #94a3b8;
 
-  --color-domain-geopolitics: #3b82f6;
-  --color-domain-economics: #22c55e;
-  --color-domain-defense: #ef4444;
-  --color-domain-technology: #a855f7;
-  --color-domain-climate: #f97316;
-  --color-domain-society: #eab308;
+  --color-domain-geopolitics: #000080;
+  --color-domain-economics: #138808;
+  --color-domain-defense: #FF9933;
+  --color-domain-technology: #6366F1;
+  --color-domain-climate: #059669;
+  --color-domain-society: #D97706;
 
   --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
   --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-card-hover: 0 10px 25px rgba(0,0,0,0.1), 0 6px 10px rgba(0,0,0,0.08);
+  --shadow-saffron: 0 4px 14px 0 rgba(255, 153, 51, 0.25);
 }
 
 :root {
-  --background: #f8fafc;
-  --foreground: #1e293b;
+  --background: #FAFAF9;
+  --foreground: #1E2A4A;
 }
 
 .dark {
-  --background: #0a0c10;
+  --background: #0F1629;
   --foreground: #f1f5f9;
 }
 
@@ -35,20 +73,55 @@ body {
   color: var(--foreground);
   background: var(--background);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 @layer components {
+  /* Card base — Indian theme */
   .sl-card {
-    @apply bg-tatva-card border border-tatva-border rounded-lg shadow-sm;
+    @apply bg-white border border-slate-200 rounded-xl shadow-sm
+           transition-all duration-200 hover:shadow-md;
   }
 
+  .dark .sl-card {
+    @apply bg-slate-800 border-slate-600;
+  }
+
+  /* Tricolor top accent bar */
+  .tricolor-bar {
+    height: 3px;
+    background: linear-gradient(90deg, #FF9933 0%, #FF9933 33.33%, #FFFFFF 33.33%, #FFFFFF 66.66%, #138808 66.66%, #138808 100%);
+  }
+
+  /* Sidebar items — Indian navy theme */
   .sl-sidebar-item {
-    @apply flex items-center gap-3 px-6 py-3 text-sm font-medium transition-colors text-tatva-text-secondary hover:bg-slate-50 hover:text-tatva-text-primary;
+    @apply flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all
+           text-slate-300/70 hover:bg-white/5 hover:text-white;
   }
 
   .sl-sidebar-item-active {
-    @apply bg-tatva-teal text-white hover:bg-tatva-teal/90;
+    @apply bg-teal-500/15 text-teal-400 shadow-sm;
   }
+
+  /* Domain badge colors */
+  .badge-geopolitics { background: rgba(0,0,128,0.1); color: #000080; }
+  .badge-economics { background: rgba(19,136,8,0.1); color: #138808; }
+  .badge-defense { background: rgba(255,153,51,0.1); color: #EA580C; }
+  .badge-technology { background: rgba(99,102,241,0.1); color: #6366F1; }
+  .badge-climate { background: rgba(5,150,105,0.1); color: #059669; }
+  .badge-society { background: rgba(217,119,6,0.1); color: #D97706; }
+
+  /* Ashoka Chakra spinner */
+  .chakra-spinner {
+    @apply w-8 h-8 border-2 border-slate-200 rounded-full animate-spin;
+    border-top-color: #000080;
+  }
+
+  /* Stat card with colored left accent */
+  .stat-card-saffron { border-left: 3px solid #FF9933; }
+  .stat-card-navy { border-left: 3px solid #000080; }
+  .stat-card-green { border-left: 3px solid #138808; }
 }
 
 /* Custom Scrollbar */
@@ -77,6 +150,40 @@ body {
   outline: none !important;
 }
 
+/* Keyboard-accessible focus ring */
 *:focus {
-  outline: none !important;
+  outline: none;
+}
+
+*:focus-visible {
+  outline: 2px solid #FF9933;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip to main content link for screen readers */
+.sr-skip-link {
+  position: absolute;
+  top: -40px;
+  left: 0;
+  background: #FF9933;
+  color: #fff;
+  padding: 8px 16px;
+  z-index: 9999;
+  font-size: 14px;
+  font-weight: 600;
+  transition: top 0.2s;
+}
+
+.sr-skip-link:focus {
+  top: 0;
+}
+
+/* Dark mode scrollbar */
+.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }

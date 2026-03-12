@@ -164,8 +164,8 @@ def process_article(article: ArticleInput) -> PipelineOutput:
                 subject=rel.subject,
                 predicate=rel.predicate,
                 obj=rel.object,
-                relation_type=rel.relation_type,
-                is_negated=rel.is_negated,
+                relation_type=rel.predicate,
+                is_negated=rel.negated,
                 confidence=rel.confidence,
             )
         )

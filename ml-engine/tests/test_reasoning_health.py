@@ -31,14 +31,14 @@ class TestReasoningHealth:
 
 
 class TestReasoningStubEndpoints:
-    """Tests that all Reasoning stub endpoints return 501 Not Implemented."""
+    """Tests that implemented endpoints return 200 and stubs return 501."""
 
-    def test_ask_returns_501(self) -> None:
+    def test_ask_returns_200(self) -> None:
         response = client.post(
             "/reasoning/ask/",
             json={"question": "What are India's defense ties with France?"},
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
     def test_scenario_model_returns_501(self) -> None:
         response = client.post(

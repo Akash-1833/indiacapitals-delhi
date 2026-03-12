@@ -31,6 +31,8 @@ import java.util.List;
  *   <li>RBAC: ADMIN-only routes, ANALYST+ routes, public routes</li>
  *   <li>CORS with strict origin whitelist</li>
  *   <li>CSRF disabled (stateless API)</li>
+ *   <li>Content Security Policy (T5-F12)</li>
+ *   <li>Security headers: X-Frame-Options, X-Content-Type-Options, HSTS</li>
  * </ul>
  */
 @Configuration
@@ -88,7 +90,40 @@ public class SecurityConfig {
                             new ObjectMapper().writeValue(response.getOutputStream(), problem);
                         })
                 )
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+                // ── Security Headers (T5-F12) ─────────────────────────────
+                .headers(headers -> headers
+                        // Content Security Policy — strict, no unsafe-inline
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(
+                                "default-src 'self'; "
+                                + "script-src 'self'; "
+                                + "style-src 'self' 'unsafe-inline'; "
+                                + "img-src 'self' data: https:; "
+                                + "font-src 'self'; "
+                                + "connect-src 'self' http://localhost:* https://localhost:*; "
+                                + "frame-ancestors 'none'; "
+                                + "form-action 'self'; "
+                                + "base-uri 'self'"
+                        ))
+                        // X-Content-Type-Options: nosniff
+                        .contentTypeOptions(opt -> {})
+                        // X-Frame-Options: DENY
+                        .frameOptions(frame -> frame.deny())
+                        // HTTP Strict Transport Security (HSTS)
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .maxAgeInSeconds(31536000)
+                                .includeSubDomains(true)
+                        )
+                        // Referrer-Policy
+                        .referrerPolicy(referrer -> referrer
+                                .policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter
+                                        .ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN)
+                        )
+                        // Permissions-Policy
+                        .permissionsPolicyHeader(permissions -> permissions.policy(
+                                "camera=(), microphone=(), geolocation=(self), payment=()"
+                        ))
+                );
 
         return http.build();
     }

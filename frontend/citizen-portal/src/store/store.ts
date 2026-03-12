@@ -1,9 +1,9 @@
 import { configureStore } from '@reduxjs/toolkit';
-import floodRiskReducer from './floodRiskSlice';
+import heritageReducer from './heritageSlice';
 
 export const store = configureStore({
   reducer: {
-    floodRisk: floodRiskReducer,
+    heritage: heritageReducer,
   },
 });
 

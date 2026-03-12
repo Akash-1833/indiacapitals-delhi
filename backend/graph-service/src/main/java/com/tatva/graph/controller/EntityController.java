@@ -12,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * REST controller for knowledge graph entity CRUD and traversal operations.
@@ -141,5 +142,32 @@ public class EntityController {
             @RequestHeader(value = "X-Clearance-Level", defaultValue = "0") int clearance) {
         List<RelationshipResponse> results = entityService.getEntityTimeline(id, clearance);
         return ResponseEntity.ok(results);
+    }
+
+    // ── T5-F33: Bulk Entity Import ─────────────────────────────────
+
+    @PostMapping("/entities/import")
+    @Operation(summary = "Bulk import entities from JSON (T5-F33)",
+            description = "Import multiple entities from a JSON array. Each entry needs at least 'canonicalName' and 'domain'.")
+    public ResponseEntity<Map<String, Object>> bulkImport(
+            @RequestParam String label,
+            @RequestBody List<Map<String, Object>> records) {
+        log.info("Bulk import: {} records with label {}", records.size(), label);
+        Map<String, Object> result = entityService.bulkImportEntities(label, records);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    // ── T5-F30: Graph Archival ─────────────────────────────────────
+
+    @PostMapping("/entities/archive-stale")
+    @Operation(summary = "Archive stale entities (T5-F30)",
+            description = "Archives entities not updated in the specified number of days (default: 730 = 2 years).")
+    public ResponseEntity<Map<String, Object>> archiveStaleEntities(
+            @RequestParam(defaultValue = "730") int staleDays) {
+        int count = entityService.archiveStaleEntities(staleDays);
+        return ResponseEntity.ok(Map.of(
+                "staleDays", staleDays,
+                "entitiesArchived", count
+        ));
     }
 }

@@ -17,6 +17,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -87,5 +89,46 @@ public class AuditController {
             @PathVariable UUID userId,
             @PageableDefault(size = 20, sort = "timestamp", direction = Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(auditService.getAuditLogsByUserId(userId, pageable));
+    }
+
+    // ── T5-F28: Analyst Anomaly Detection ─────────────────────────
+
+    @GetMapping("/anomalies/user/{userId}")
+    @Operation(summary = "Check user anomalies (T5-F28)",
+            description = "Check if a user has exceeded the modification threshold in the last hour. "
+                    + "Default threshold: 50 modifications/hour.")
+    public ResponseEntity<Map<String, Object>> checkUserAnomalies(
+            @PathVariable UUID userId,
+            @RequestParam(defaultValue = "50") long threshold) {
+        Map<String, Object> report = auditService.checkUserAnomalies(userId, threshold);
+        return ResponseEntity.ok(report);
+    }
+
+    @GetMapping("/anomalies")
+    @Operation(summary = "Find all anomalous users (T5-F28)",
+            description = "Find all users exceeding the modification threshold in the last hour.")
+    public ResponseEntity<List<Map<String, Object>>> findAnomalousUsers(
+            @RequestParam(defaultValue = "50") long threshold) {
+        List<Map<String, Object>> reports = auditService.findAnomalousUsers(threshold);
+        return ResponseEntity.ok(reports);
+    }
+
+    // ── T5-F29: Entity Rollback ───────────────────────────────────
+
+    @GetMapping("/rollback/{entityId}")
+    @Operation(summary = "Get entity rollback data (T5-F29)",
+            description = "Returns the most recent old_value from the audit log for an entity. "
+                    + "Admin can use this to restore an entity to its previous state.")
+    public ResponseEntity<Map<String, Object>> getEntityRollbackData(@PathVariable String entityId) {
+        String oldValue = auditService.getEntityRollbackData(entityId);
+        if (oldValue == null) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("error", "No rollback data found for entity: " + entityId));
+        }
+        return ResponseEntity.ok(Map.of(
+                "entityId", entityId,
+                "oldValue", oldValue,
+                "message", "Use this data to restore the entity via PUT /graph/entities/{id}"
+        ));
     }
 }

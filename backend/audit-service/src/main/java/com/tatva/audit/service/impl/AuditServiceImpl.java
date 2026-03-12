@@ -13,7 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.UUID;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
 
 /**
  * Implementation of the audit trail service.
@@ -103,5 +104,60 @@ public class AuditServiceImpl implements AuditService {
                 entity.getJustification(),
                 entity.getDetails()
         );
+    }
+
+    // ── T5-F28: Analyst Anomaly Detection ─────────────────────────
+
+    @Override
+    public Map<String, Object> checkUserAnomalies(UUID userId, long threshold) {
+        Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
+        long count = repository.countModificationsByUserSince(userId, oneHourAgo);
+
+        Map<String, Object> report = new LinkedHashMap<>();
+        report.put("userId", userId.toString());
+        report.put("modificationsInLastHour", count);
+        report.put("threshold", threshold);
+        report.put("flagged", count >= threshold);
+        report.put("checkedAt", Instant.now().toString());
+
+        if (count >= threshold) {
+            log.warn("ANOMALY: User {} performed {} modifications in last hour (threshold: {})",
+                    userId, count, threshold);
+        }
+
+        return report;
+    }
+
+    @Override
+    public List<Map<String, Object>> findAnomalousUsers(long threshold) {
+        Instant oneHourAgo = Instant.now().minus(1, ChronoUnit.HOURS);
+        List<Object[]> results = repository.findUsersExceedingModificationThreshold(oneHourAgo, threshold);
+
+        List<Map<String, Object>> reports = new ArrayList<>();
+        for (Object[] row : results) {
+            UUID userId = (UUID) row[0];
+            Long count = (Long) row[1];
+
+            Map<String, Object> report = new LinkedHashMap<>();
+            report.put("userId", userId.toString());
+            report.put("modificationsInLastHour", count);
+            report.put("threshold", threshold);
+            report.put("flagged", true);
+            report.put("checkedAt", Instant.now().toString());
+            reports.add(report);
+
+            log.warn("ANOMALY DETECTED: User {} has {} modifications in last hour", userId, count);
+        }
+
+        return reports;
+    }
+
+    // ── T5-F29: Entity Rollback Data ──────────────────────────────
+
+    @Override
+    public String getEntityRollbackData(String entityId) {
+        return repository.findLatestWithOldValue(entityId)
+                .map(AuditLog::getOldValue)
+                .orElse(null);
     }
 }

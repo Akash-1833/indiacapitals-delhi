@@ -1,0 +1,24 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: gis-service
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 500ms
+
+geoserver:
+  base-url: http://localhost:9090/geoserver
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+logging:
+  level:
+    com.jaldrishti: DEBUG

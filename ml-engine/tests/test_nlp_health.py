@@ -34,30 +34,30 @@ class TestNLPHealth:
 
 
 class TestNLPStubEndpoints:
-    """Tests that all NLP stub endpoints return 501 Not Implemented."""
+    """Tests that implemented NLP endpoints return 200 and stubs return 501."""
 
-    def test_ner_extract_returns_501(self) -> None:
+    def test_ner_extract_returns_200(self) -> None:
         response = client.post(
             "/nlp/ner/extract",
             json={"text": "India signed a defense deal with France."},
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
-    def test_relation_extract_returns_501(self) -> None:
+    def test_relation_extract_returns_200(self) -> None:
         response = client.post(
             "/nlp/relations/extract",
             json={"text": "India signed a defense deal with France."},
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
-    def test_entity_resolution_returns_501(self) -> None:
+    def test_entity_resolution_returns_200(self) -> None:
         response = client.post(
             "/nlp/entity-resolution/resolve",
             json={"entity_text": "PM Modi"},
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
-    def test_credibility_score_returns_501(self) -> None:
+    def test_credibility_score_returns_200(self) -> None:
         response = client.post(
             "/nlp/credibility/score",
             json={
@@ -71,7 +71,7 @@ class TestNLPStubEndpoints:
                 ],
             },
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
     def test_embedding_generate_returns_501(self) -> None:
         response = client.post(
@@ -87,12 +87,12 @@ class TestNLPStubEndpoints:
         )
         assert response.status_code == 501
 
-    def test_nl_query_translate_returns_501(self) -> None:
+    def test_nl_query_translate_returns_200(self) -> None:
         response = client.post(
             "/nlp/query/translate",
             json={"question": "Show all defense deals with France"},
         )
-        assert response.status_code == 501
+        assert response.status_code == 200
 
 
 class TestNLPInputValidation:

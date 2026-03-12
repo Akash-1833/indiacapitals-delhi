@@ -1,79 +1,78 @@
 "use client";
 
-import { Database, RefreshCw, CheckCircle, XCircle, Clock } from "lucide-react";
+import { useState, useCallback } from "react";
+import { Database } from "lucide-react";
+import {
+  IngestionPanel,
+  type RssSource,
+  type PipelineRun,
+} from "@/components/dashboard/IngestionPanel";
 
-const SOURCES = [
-  { name: "Reuters", type: "RSS", tier: 1, status: "active", lastFetch: "2 min ago", articles: 1247 },
-  { name: "Press Trust of India", type: "RSS", tier: 1, status: "active", lastFetch: "5 min ago", articles: 892 },
-  { name: "The Hindu", type: "RSS", tier: 2, status: "active", lastFetch: "8 min ago", articles: 634 },
-  { name: "NDTV", type: "RSS", tier: 2, status: "active", lastFetch: "3 min ago", articles: 521 },
-  { name: "Al Jazeera", type: "RSS", tier: 2, status: "active", lastFetch: "12 min ago", articles: 445 },
-  { name: "Twitter/X API", type: "API", tier: 5, status: "inactive", lastFetch: "N/A", articles: 0 },
+const INITIAL_SOURCES: RssSource[] = [
+  { id: "src-001", name: "Reuters", url: "https://feeds.reuters.com/reuters/worldNews", tier: 1, status: "active", lastFetch: "2 min ago", articleCount: 1247 },
+  { id: "src-002", name: "Press Trust of India", url: "https://feeds.ptinews.com/rss", tier: 1, status: "active", lastFetch: "5 min ago", articleCount: 892 },
+  { id: "src-003", name: "The Hindu", url: "https://www.thehindu.com/news/feeder/default.rss", tier: 2, status: "active", lastFetch: "8 min ago", articleCount: 634 },
+  { id: "src-004", name: "NDTV", url: "https://feeds.feedburner.com/ndtvnews-top-stories", tier: 2, status: "active", lastFetch: "3 min ago", articleCount: 521 },
+  { id: "src-005", name: "Al Jazeera", url: "https://www.aljazeera.com/xml/rss/all.xml", tier: 2, status: "active", lastFetch: "12 min ago", articleCount: 445 },
+  { id: "src-006", name: "Twitter/X API", url: "https://api.twitter.com/v2/feed", tier: 5, status: "inactive", articleCount: 0 },
 ];
 
-const TIER_LABELS: Record<number, string> = {
-  1: "T1 — Highest",
-  2: "T2 — High",
-  3: "T3 — Medium",
-  4: "T4 — Low",
-  5: "T5 — Lowest",
-};
+const INITIAL_RUNS: PipelineRun[] = [
+  { id: "run-001", sourceId: "src-001", sourceName: "Reuters", stage: "COMPLETE", articlesProcessed: 42, entitiesExtracted: 128, startedAt: "2025-03-09T14:00:00Z", completedAt: "2025-03-09T14:01:30Z" },
+  { id: "run-002", sourceId: "src-002", sourceName: "PTI", stage: "GRAPH_WRITING", articlesProcessed: 18, entitiesExtracted: 54, startedAt: "2025-03-09T14:02:00Z" },
+];
+
+let nextId = 7;
 
 export default function SourcesPage() {
+  const [sources, setSources] = useState<RssSource[]>(INITIAL_SOURCES);
+  const [runs, setRuns] = useState<PipelineRun[]>(INITIAL_RUNS);
+
+  const handleAddSource = useCallback((name: string, url: string, tier: number) => {
+    const newSource: RssSource = {
+      id: `src-${String(nextId++).padStart(3, "0")}`,
+      name,
+      url,
+      tier,
+      status: "active",
+      articleCount: 0,
+    };
+    setSources((prev) => [...prev, newSource]);
+  }, []);
+
+  const handleRemoveSource = useCallback((id: string) => {
+    setSources((prev) => prev.filter((s) => s.id !== id));
+  }, []);
+
+  const handleTriggerIngestion = useCallback((sourceId: string) => {
+    const source = sources.find((s) => s.id === sourceId);
+    if (!source) return;
+    const newRun: PipelineRun = {
+      id: `run-${Date.now()}`,
+      sourceId,
+      sourceName: source.name,
+      stage: "FETCHING",
+      articlesProcessed: 0,
+      entitiesExtracted: 0,
+      startedAt: new Date().toISOString(),
+    };
+    setRuns((prev) => [newRun, ...prev]);
+  }, [sources]);
+
   return (
     <div className="p-4 space-y-4 max-w-[1600px] mx-auto min-h-screen">
-      <div className="flex items-center justify-between">
-        <h2 className="text-sm font-bold text-slate-700 uppercase tracking-wider">Data Sources</h2>
-        <button className="flex items-center gap-2 px-4 py-2 bg-teal-600 text-white rounded-lg text-sm font-medium hover:bg-teal-700 transition-colors">
-          <Database className="w-4 h-4" />
-          Add Source
-        </button>
+      <div className="flex items-center gap-2 mb-2">
+        <Database className="w-4 h-4 text-teal-500" />
+        <h2 className="text-sm font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider">Data Sources & Ingestion</h2>
       </div>
 
-      <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-slate-100 bg-slate-50/50">
-              <th className="text-left px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Source</th>
-              <th className="text-left px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Type</th>
-              <th className="text-left px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Reliability</th>
-              <th className="text-left px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Status</th>
-              <th className="text-left px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Last Fetch</th>
-              <th className="text-right px-4 py-3 text-[11px] font-bold text-slate-500 uppercase">Articles</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SOURCES.map((source) => (
-              <tr key={source.name} className="border-b border-slate-50 hover:bg-slate-50/50 transition-colors">
-                <td className="px-4 py-3 text-sm font-semibold text-slate-800">{source.name}</td>
-                <td className="px-4 py-3">
-                  <span className="text-[10px] font-bold px-2 py-1 rounded-full bg-slate-100 text-slate-600">
-                    {source.type}
-                  </span>
-                </td>
-                <td className="px-4 py-3 text-xs text-slate-500">{TIER_LABELS[source.tier]}</td>
-                <td className="px-4 py-3">
-                  {source.status === "active" ? (
-                    <span className="flex items-center gap-1 text-xs text-emerald-600">
-                      <CheckCircle className="w-3 h-3" /> Active
-                    </span>
-                  ) : (
-                    <span className="flex items-center gap-1 text-xs text-slate-400">
-                      <XCircle className="w-3 h-3" /> Inactive
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3 text-xs text-slate-400 flex items-center gap-1">
-                  <Clock className="w-3 h-3" /> {source.lastFetch}
-                </td>
-                <td className="px-4 py-3 text-sm font-bold text-slate-700 text-right">
-                  {source.articles.toLocaleString()}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <IngestionPanel
+        sources={sources}
+        pipelineRuns={runs}
+        onAddSource={handleAddSource}
+        onRemoveSource={handleRemoveSource}
+        onTriggerIngestion={handleTriggerIngestion}
+      />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import com.tatva.ingestion.model.IngestionRun;
 import com.tatva.ingestion.model.IngestionSource;
 import com.tatva.ingestion.repository.IngestionRunRepository;
 import com.tatva.ingestion.repository.IngestionSourceRepository;
+import com.tatva.ingestion.security.SsrfValidator;
 import com.tatva.ingestion.service.DeduplicationService;
 import com.tatva.ingestion.service.IngestionService;
 import com.tatva.ingestion.service.RssFeedConnector;
@@ -58,6 +59,14 @@ public class IngestionServiceImpl implements IngestionService {
     @Override
     @Transactional
     public SourceResponse createSource(SourceRequest request) {
+        // SSRF prevention — validate URL at registration time (T5-F11)
+        try {
+            SsrfValidator.validate(request.url());
+        } catch (SsrfValidator.SsrfException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Source URL blocked by SSRF policy: " + e.getMessage());
+        }
+
         IngestionSource source = new IngestionSource();
         source.setName(request.name());
         source.setSourceType(request.sourceType());
@@ -143,6 +152,15 @@ public class IngestionServiceImpl implements IngestionService {
         List<String> errors = new ArrayList<>();
 
         try {
+            // SSRF prevention — validate URL before fetching (T5-F11)
+            try {
+                SsrfValidator.validate(source.getUrl());
+            } catch (SsrfValidator.SsrfException e) {
+                log.error("SSRF blocked for source {}: {}", source.getName(), e.getMessage());
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "URL blocked by SSRF policy: " + e.getMessage());
+            }
+
             List<Map<String, String>> articles = rssFeedConnector.fetchFeed(source.getUrl());
             fetched = articles.size();
 

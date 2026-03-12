@@ -302,6 +302,95 @@ public class EntityServiceImpl implements EntityService {
         }
     }
 
+    // ── T5-F33: Bulk Entity Import ──────────────────────────────────
+
+    @Override
+    public Map<String, Object> bulkImportEntities(String label, List<Map<String, Object>> records) {
+        String validLabel = validateLabel(label);
+        int created = 0;
+        int skipped = 0;
+        List<String> errors = new ArrayList<>();
+
+        // Build batch of entity parameter maps
+        List<Map<String, Object>> batch = new ArrayList<>();
+        for (int i = 0; i < records.size(); i++) {
+            Map<String, Object> record = records.get(i);
+            String name = String.valueOf(record.getOrDefault("canonicalName",
+                    record.getOrDefault("name", "")));
+            if (name.isBlank()) {
+                skipped++;
+                errors.add("Row " + (i + 1) + ": missing canonicalName");
+                continue;
+            }
+
+            Map<String, Object> params = new HashMap<>();
+            params.put("id", UUID.randomUUID().toString());
+            params.put("canonicalName", name);
+            params.put("aliases", record.getOrDefault("aliases", List.of()));
+            params.put("description", record.getOrDefault("description", ""));
+            params.put("domain", record.getOrDefault("domain", "general"));
+            params.put("type", record.getOrDefault("type", ""));
+            params.put("credibilityScore", record.getOrDefault("credibilityScore", 0.5));
+            params.put("clearanceLevel", record.getOrDefault("clearanceLevel", 0));
+            batch.add(params);
+        }
+
+        if (!batch.isEmpty()) {
+            String cypher = String.format("""
+                    UNWIND $batch AS entity
+                    CREATE (n:%s {id: entity.id, canonicalName: entity.canonicalName,
+                        aliases: entity.aliases, description: entity.description,
+                        domain: entity.domain, type: entity.type,
+                        credibilityScore: entity.credibilityScore,
+                        clearanceLevel: entity.clearanceLevel,
+                        createdAt: datetime(), updatedAt: datetime()})
+                    RETURN count(n) AS created
+                    """, validLabel);
+
+            try (Session session = driver.session()) {
+                Result result = session.run(cypher, Map.of("batch", batch));
+                if (result.hasNext()) {
+                    created = result.next().get("created").asInt();
+                }
+            }
+            log.info("Bulk import: {} entities created with label {}", created, validLabel);
+        }
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("label", validLabel);
+        summary.put("totalRecords", records.size());
+        summary.put("created", created);
+        summary.put("skipped", skipped);
+        if (!errors.isEmpty()) {
+            summary.put("errors", errors);
+        }
+        return summary;
+    }
+
+    // ── T5-F30: Graph Archival ──────────────────────────────────────
+
+    @Override
+    public int archiveStaleEntities(int staleDays) {
+        String cypher = """
+                MATCH (n)
+                WHERE NOT n:Archived AND NOT n:Domain AND NOT n:Source
+                  AND n.updatedAt IS NOT NULL
+                  AND n.updatedAt < datetime() - duration({days: $days})
+                SET n:Archived, n.archivedAt = datetime()
+                RETURN count(n) AS archived
+                """;
+
+        try (Session session = driver.session()) {
+            Result result = session.run(cypher, Map.of("days", staleDays));
+            if (result.hasNext()) {
+                int count = result.next().get("archived").asInt();
+                log.info("Graph archival: {} entities archived (stale > {} days)", count, staleDays);
+                return count;
+            }
+        }
+        return 0;
+    }
+
     // ── Private helpers ──────────────────────────────────────────────────
 
     private String validateLabel(String label) {

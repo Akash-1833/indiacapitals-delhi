@@ -2,15 +2,17 @@
 
 import React, { useState } from "react";
 import { cn } from "@/lib/utils";
-import { Info, HelpCircle } from "lucide-react";
+import { HelpCircle, TrendingUp, TrendingDown } from "lucide-react";
 
 interface StatCardProps {
     label: string;
     value: string | number;
     subValue?: string;
-    icon?: any;
+    icon?: React.ElementType;
     iconLabel?: string;
-    variant?: "teal" | "orange" | "red" | "gray";
+    variant?: "saffron" | "navy" | "green" | "indigo";
+    change?: number;
+    changeLabel?: string;
 }
 
 const TOOLTIP_TEXTS: Record<string, string> = {
@@ -24,55 +26,100 @@ const TOOLTIP_TEXTS: Record<string, string> = {
     "Graph Edges": "Total number of relationships between entities in the knowledge graph.",
     "New Today": "Entities discovered and added to the graph in the last 24 hours.",
     "Contradictions": "Number of detected contradictions between sources awaiting review.",
+    "Total Relationships": "Total number of typed relationships in the knowledge graph.",
 };
 
-export function StatCard({ label, value, subValue, icon: Icon, iconLabel, variant = "teal" }: StatCardProps) {
+const variantStyles = {
+    saffron: {
+        border: "border-l-teal-500",
+        iconBg: "bg-teal-500/10",
+        iconColor: "text-teal-500",
+    },
+    navy: {
+        border: "border-l-navy-500",
+        iconBg: "bg-navy-500/10",
+        iconColor: "text-navy-500",
+    },
+    green: {
+        border: "border-l-india-green-500",
+        iconBg: "bg-india-green-500/10",
+        iconColor: "text-india-green-500",
+    },
+    indigo: {
+        border: "border-l-indigo-500",
+        iconBg: "bg-indigo-500/10",
+        iconColor: "text-indigo-500",
+    },
+};
+
+export function StatCard({ label, value, subValue, icon: Icon, iconLabel, variant = "saffron", change, changeLabel }: StatCardProps) {
     const [showTooltip, setShowTooltip] = useState(false);
+    const styles = variantStyles[variant];
+    const isPositive = change !== undefined && change > 0;
+    const isNegative = change !== undefined && change < 0;
 
     return (
-        <div className="sl-card p-3 flex flex-col gap-2 relative transition-all hover:shadow-md h-[112px] bg-white group">
+        <div className={cn(
+            "sl-card p-4 flex flex-col gap-2 relative group border-l-[3px]",
+            styles.border,
+        )}>
             <div className="flex items-center justify-between">
                 <div
                     className="flex items-center gap-1 min-w-0 relative"
                     onMouseEnter={() => setShowTooltip(true)}
                     onMouseLeave={() => setShowTooltip(false)}
                 >
-                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-tight whitespace-nowrap cursor-help transition-colors group-hover:text-slate-600">{label}</span>
-                    <HelpCircle className="w-3 h-3 text-slate-200 flex-shrink-0 cursor-help" />
+                    <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap cursor-help transition-colors group-hover:text-slate-600 dark:group-hover:text-slate-300">
+                        {label}
+                    </span>
+                    <HelpCircle className="w-3 h-3 text-slate-300 flex-shrink-0 cursor-help" />
 
-                    {/* Simple Tooltip */}
                     {showTooltip && (
-                        <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-slate-800 text-white text-[10px] font-bold rounded-lg shadow-xl z-[100] animate-in fade-in slide-in-from-bottom-1 border border-slate-700 pointer-events-none">
+                        <div className="absolute bottom-full left-0 mb-2 w-48 p-2 bg-navy-700 text-white text-[10px] font-bold rounded-lg shadow-xl z-[100] border border-navy-600 pointer-events-none">
                             {TOOLTIP_TEXTS[label] || "Description for " + label}
-                            <div className="absolute top-full left-4 border-8 border-transparent border-t-slate-800" />
+                            <div className="absolute top-full left-4 border-8 border-transparent border-t-navy-700" />
                         </div>
                     )}
                 </div>
 
                 <div className={cn(
-                    "w-6 h-6 rounded-md flex items-center justify-center transition-all group-hover:scale-110",
-                    variant === "orange" ? "bg-orange-50" : variant === "red" ? "bg-red-50" : "bg-teal-50"
+                    "w-10 h-10 rounded-xl flex items-center justify-center transition-all group-hover:scale-110",
+                    styles.iconBg,
                 )}>
                     {Icon ? (
-                        <Icon className={cn(
-                            "w-3.5 h-3.5",
-                            variant === "orange" ? "text-orange-400" : variant === "red" ? "text-red-400" : "text-teal-400"
-                        )} strokeWidth={3} />
+                        <Icon className={cn("w-5 h-5", styles.iconColor)} strokeWidth={2} />
                     ) : iconLabel ? (
-                        <span className={cn(
-                            "text-[8px] font-black leading-none",
-                            variant === "orange" ? "text-orange-400" : "text-teal-400"
-                        )}>{iconLabel}</span>
+                        <span className={cn("text-[9px] font-black leading-none", styles.iconColor)}>
+                            {iconLabel}
+                        </span>
                     ) : null}
                 </div>
             </div>
 
-            <div className="flex items-baseline gap-1">
-                <span className="text-2xl font-black text-slate-900 tracking-tight leading-none">{value}</span>
+            <div className="flex items-baseline gap-1.5">
+                <span className="text-2xl font-black text-navy-700 dark:text-slate-100 tracking-tight leading-none">
+                    {value}
+                </span>
                 {subValue && (
                     <span className="text-[11px] font-bold text-slate-400">{subValue}</span>
                 )}
             </div>
+
+            {change !== undefined && (
+                <div className="flex items-center gap-1.5 mt-1 pt-2 border-t border-slate-100 dark:border-navy-600">
+                    <div className={cn(
+                        "flex items-center gap-0.5 text-[11px] font-semibold rounded-full px-2 py-0.5",
+                        isPositive && "bg-india-green-500/10 text-india-green-500",
+                        isNegative && "bg-red-500/10 text-red-500",
+                        !isPositive && !isNegative && "bg-slate-100 text-slate-500",
+                    )}>
+                        {isPositive && <TrendingUp className="w-3 h-3" />}
+                        {isNegative && <TrendingDown className="w-3 h-3" />}
+                        {isPositive && "+"}{change}%
+                    </div>
+                    <span className="text-[10px] text-slate-400">{changeLabel || "vs last period"}</span>
+                </div>
+            )}
         </div>
     );
 }

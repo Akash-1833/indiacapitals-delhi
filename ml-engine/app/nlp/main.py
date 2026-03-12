@@ -19,6 +19,7 @@ from app.nlp.routes import (
     credibility_routes,
     embedding_routes,
     nl_query_routes,
+    open_ie_routes,
 )
 
 
@@ -61,3 +62,4 @@ app.include_router(entity_resolution_routes.router)
 app.include_router(credibility_routes.router)
 app.include_router(embedding_routes.router)
 app.include_router(nl_query_routes.router)
+app.include_router(open_ie_routes.router)
